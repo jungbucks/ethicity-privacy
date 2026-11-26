@@ -117,6 +117,7 @@
     moved.forEach(function (id) { if (j.indexOf(id) < 0) j.push(id); });
   }
   function saveProgress() {
+    if (window.GameCertificate && !window.GameCertificate.current()) return;
     S.writeJSON(S.KEYS.progress, progress);
     checkWriteFailure();
   }
@@ -334,6 +335,14 @@
       lr.textContent = '최근 완료: 엔딩 ' + result.ending + (end ? ' · ' + end.title : '');
     } else lr.hidden = true;
     var hasFinished = !!(run && run.screen === 'ending');
+    var certificateLink = $('btn-start-certificate');
+    if (!certificateLink) {
+      certificateLink = el('button', 'btn', '인증서 보기');
+      certificateLink.id = 'btn-start-certificate'; certificateLink.type = 'button';
+      certificateLink.addEventListener('click', function () { renderEnding(false); });
+      $('start-links').appendChild(certificateLink);
+    }
+    certificateLink.hidden = !hasFinished;
     $('start-links').hidden = !(hasFinished || result);
     $('btn-start-path').hidden = !hasFinished;
     $('btn-start-card').hidden = !hasFinished; // 성찰 카드는 엔딩을 본 진행이 있을 때만
@@ -1320,6 +1329,7 @@
     b.appendChild(trustRows(run.chapterMarks[0].trust, run.trust));
     grid.appendChild(a); grid.appendChild(b);
     st.appendChild(grid);
+    if (window.GameCertificate) window.GameCertificate.mount($('v-ending'));
     show('v-ending');
     if (justArrived) finale(run, end);
   }
@@ -1609,6 +1619,7 @@
     cardWipe(); // 성찰 카드에 쓴 글·이름·학번(쓴 글이 있으면 guardCard가 먼저 물었다)
     progress.pos = null;
     setRun(E.createState(story));
+    if (window.GameCertificate) { if (S.status.writeFailed) window.GameCertificate.block(); else window.GameCertificate.begin(); }
     routeRun(true);
   }
 
@@ -1702,6 +1713,7 @@
         //   (소리·속도·주인공 모습 설정과 공통 ethicity.player는 그대로). 확인 전에는 밀린 것으로 남아 '지웠다'고 하지 않는다(checkRemoveFailure)
         S.forget(S.KEYS.settings, 'nickname');
         checkRemoveFailure(true);
+        if (window.GameCertificate) { if (S.pending()) window.GameCertificate.block(); else window.GameCertificate.begin(); }
         progress = { v: 1, run: null, explored: {}, endingsSeen: [], pos: null };
         renderStart();
       });
