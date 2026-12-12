@@ -403,6 +403,9 @@ body[data-view="v-map"] .stage:has(#talk:not([hidden])) .talk { bottom: 8px; }
 }
 @container (max-height: 560px) { .talk-portrait { height: 26%; } }
 /* 포켓몬식 대화창 */
+#stage { -webkit-tap-highlight-color: transparent; }
+#stage .talk, #stage button { touch-action: manipulation; }
+#stage .talk { -webkit-user-select:none; user-select:none; }
 .talk {
   position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5;
   /* 포켓몬처럼 글이 짧아도 넉넉한 높이(약 4줄) */

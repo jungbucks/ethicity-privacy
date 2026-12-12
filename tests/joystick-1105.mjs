@@ -118,6 +118,7 @@ try {
   ok(m.x === HALL[0] && m.y === HALL[1] && j.mag < 0.2, `영역 가장자리 + 3px 떨림: 안 걸음 mag ${j.mag.toFixed(2)} ${JSON.stringify(m)}`);
 
   // ⑤ 문 지난 뒤 한 박자: 교실 문 앞에서 아래로 계속 밀기 → 마당 도착 → 멈췄다가 이어 걷기(되돌아 문으로 안 감)
+  const yardY = WORLD.DOORS[(CLASS + 15) + ',17'].to[1];
   await place(p, CLASS + 15, 16, 'down');
   await touch(p, 'touchStart', c.x, c.y);
   await push(p, c, 90, 40);
@@ -125,12 +126,12 @@ try {
   while (Date.now() - t1 < 2500) {
     const q = await me(p);
     if (!arrivedAt && q.x >= YARD) arrivedAt = Date.now();
-    if (arrivedAt && (q.moving || q.y !== 5)) { moveAt = Date.now(); break; }
+    if (arrivedAt && (q.moving || q.y !== yardY)) { moveAt = Date.now(); break; }
     await p.waitForTimeout(10);
   }
   await touch(p, 'touchEnd'); await settle(p);
   m = await me(p);
-  ok(arrivedAt && moveAt - arrivedAt >= 200 && moveAt - arrivedAt < 900 && m.x >= YARD && m.y > 5, `문 지난 뒤 ${moveAt - arrivedAt}ms 쉬고 같은 방향으로 이어 걷기 ${JSON.stringify(m)}`);
+  ok(arrivedAt && moveAt - arrivedAt >= 200 && moveAt - arrivedAt < 900 && m.x >= YARD && m.y > yardY, `문 지난 뒤 ${moveAt - arrivedAt}ms 쉬고 같은 방향으로 이어 걷기 ${JSON.stringify(m)}`);
 
   // ⑥ 섞임: 조이스틱을 미는 동안 탭은 무시, 키를 누르면 조이스틱 입력 끝
   await place(p, HALL[0], HALL[1], 'right');
@@ -152,6 +153,13 @@ try {
   const k0 = await me(p); await p.waitForTimeout(350); const k1 = await me(p); // 키를 뗀 뒤 손가락이 그대로여도 더 걷지 않는다
   await touch(p, 'touchEnd'); await settle(p);
   ok(j0.on === true && jj.on === false && k0.x === k1.x, `키를 누르면 조이스틱 입력이 끝남 ${JSON.stringify({ before: j0.on, after: jj.on, x: [k0.x, k1.x] })}`);
+  await p.evaluate(()=>{ PrivacyTalk.open([{text:'대화 확인'}], {instant:true}); });
+  const talk=p.locator('#talk');
+  const clear=await talk.evaluate(box=>[box,...box.querySelectorAll('p,button')].every(node=>
+    getComputedStyle(node).webkitTapHighlightColor==='rgba(0, 0, 0, 0)'));
+  ok(clear, '대화 상자와 본문, 다음 버튼의 터치 강조가 투명함');
+  await talk.tap();
+  ok(await talk.isHidden(), '대화창을 한 번 탭하면 정상적으로 닫힘');
   ok(p.errors.length === 0, '콘솔 오류 없음 ' + p.errors);
   await p.ctx.close();
 } finally {

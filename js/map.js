@@ -27,6 +27,7 @@
     HOLD_DEG: 10,   // 지금 방향을 유지하는 여유 각도(옛 0 — 경계에서 손가락 떨림만으로 방향이 바뀌었다)
     FAST: 0.92,     // 이만큼 밀면 빠르게(옛 0.75 — 조금만 힘줘도 빠른 걸음)
     SLOW: 0.6,      // 이보다 덜 밀면 천천히
+    STEP_MS: 122,   // 조이스틱만 기본 이동보다 약 10% 느리게
     SLOW_K: 1.3     // 천천히 걸을 때 걸음 시간 배수(옛 없음 = 1)
   };
   var BODY = 2.24, HEAD = 1.25; // 인물 몸 높이·머리 꼭대기(칸 위쪽에서 몇 칸 위) — 말풍선·이름표·느낌표 자리 기준
@@ -267,11 +268,12 @@
     me.moving = true; me.t = 0;
     me.fast = !!fromJoy && joy.mag >= JOY.FAST; // 조이스틱을 끝까지 밀면 빠르게
     me.slow = !!fromJoy && joy.mag < JOY.SLOW;  // 살짝 밀면 천천히
+    me.stepMs = fromJoy ? Math.round(JOY.STEP_MS * (me.fast ? 0.6 : me.slow ? JOY.SLOW_K : 1)) : STEP_MS;
     me.from = { x: me.x, y: me.y }; me.to = { x: nx, y: ny };
     me.door = door;
     return true;
   }
-  function stepMs() { return me.fast ? Math.round(STEP_MS * 0.6) : me.slow ? Math.round(STEP_MS * JOY.SLOW_K) : STEP_MS; }
+  function stepMs() { return me.stepMs || STEP_MS; }
   function holding() { return stepHold > performance.now(); } // 문을 막 지난 한 박자
   function finishStep() {
     me.moving = false;
