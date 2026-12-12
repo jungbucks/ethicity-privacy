@@ -251,6 +251,7 @@ strong.em { font-weight: 800; color: inherit; }
   border: 1px solid var(--accent); color: var(--accent);
 }
 .continue { width: 100%; }
+.trust-signal { margin-right:12px; padding-right:12px; border-right:1px solid currentColor; font-size:.875rem; word-break:keep-all; }
 /* '모두 보기'(2026-11-12): 비치는 버튼은 덜 만든 것처럼 보였다 → 자리·너비는 그대로 두고 불투명하게. 으뜸 버튼 '다음'(청록)보다 조용하게:
    대화창 안에서는 옅은 회색 바탕, 폰·PC 창 아래(#g-next)에서는 기기 테두리와 같은 짙은 남회색 바탕 + 밝은 글자 */
 .btn.skip-btn { width: 100%; background: var(--surface); border-color: #C9D6D4; color: var(--text-mute); }

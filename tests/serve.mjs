@@ -6,15 +6,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// 독립 배포 저장소에서는 /privacy/가 이 저장소의 루트다. 상위 작업 폴더는 제공하지 않는다.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.md': 'text/plain; charset=utf-8' };
 
 export function startServer(port = 0) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
-    let p = decodeURIComponent(url.pathname);
+    let p;
+    try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
+    if (p === '/privacy') { res.writeHead(301, { Location: '/privacy/' + url.search }); return res.end(); }
+    if (p.startsWith('/privacy/')) p = p.slice('/privacy'.length);
     let file = path.join(ROOT, p);
-    if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+    if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
       if (!p.endsWith('/')) { res.writeHead(301, { Location: p + '/' + url.search }); return res.end(); } // GitHub Pages와 같은 동작
       file = path.join(file, 'index.html');

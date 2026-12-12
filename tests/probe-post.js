@@ -62,7 +62,15 @@
         continue;
       }
       var next = $('#btn-next');
-      if (next) { next.click(); continue; }
+      if (next) {
+        var current = PrivacyApp.state();
+        if (current.reaction && current.history.length) {
+          var prior = current.history[current.history.length-1].snap.trust;
+          var changed = Object.keys(current.trust).some(function(k){return current.trust[k]!==prior[k];});
+          if (changed !== !!next.querySelector('.trust-signal')) fail.push('신뢰 변화 표시 불일치 '+current.scene);
+        }
+        next.click(); continue;
+      }
       fail.push('진행 버튼이 없음 @' + PrivacyApp.state().scene); break;
     }
     ok(badWords === 0, '선택지에 정답/오답 표시 없음');
@@ -437,6 +445,7 @@
       ok(PrivacyApp.state().scene === 'c1_e2_b' && PrivacyMap.debug.stage().place === 'room' && PrivacyMap.debug.stage().tint === 'night', '그날 밤 내 방');
       $('#btn-undo').click(); await wait(); confirmYes(); await wait(50); await passTalk(); await wait(50);
       ok(PrivacyApp.state().scene === 'c1_e2_a' && PrivacyMap.debug.stage().place === 'classroom', '되돌리면 무대도 교실로');
+      ok($$('#g-dock .choice-seen').length === 1 && $('#g-dock .choice-seen').closest('button').getAttribute('data-choice') === R.A[3].split('#')[1], '되돌린 장면은 전에 고른 답만 표시');
       await play(R.A, { from: 3, upto: 8 + scn() });
       ok(PrivacyApp.state().scene === 'c2_e5_a' && $('#g-phone').getAttribute('data-device') === 'monitor', 'AI 도우미는 모니터');
       ok(PrivacyMap.debug.stage().place === 'room', '모니터 장면 무대: 내 방');

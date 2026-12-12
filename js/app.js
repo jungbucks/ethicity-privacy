@@ -948,7 +948,12 @@
         var num = el('span', 'num', String(i + 1));
         num.setAttribute('aria-hidden', 'true');
         b.appendChild(num);
-        b.appendChild(el('span', 'choice-text', fill(c.text)));
+        var label = el('span', 'choice-text', fill(c.text));
+        var seen = progress.explored[run.scene];
+        if (Array.isArray(seen) && seen.indexOf(c.id) >= 0) {
+          label.appendChild(el('small', 'choice-seen', ' · 전에 고른 답'));
+        }
+        b.appendChild(label);
         b.addEventListener('click', function () { onChoose(c.id); });
         list.appendChild(b);
       });
@@ -958,6 +963,19 @@
       var go = el('button', 'btn primary continue', '다음');
       go.type = 'button';
       go.id = 'btn-next';
+      if (run.reaction) {
+        var before = preChoiceState(run).trust;
+        var changes = [];
+        story.trustable.forEach(function (who) {
+          var delta = (run.trust[who] || 0) - (before[who] || 0);
+          if (delta) changes.push(story.characters[who].name + (delta > 0 ? ' 신뢰 ↑' : ' 신뢰 ↓'));
+        });
+        if (changes.length) {
+          var signal = el('span', 'trust-signal', changes.join(' · '));
+          signal.setAttribute('aria-label', changes.join(', ').replace(/↑/g,'상승').replace(/↓/g,'하락'));
+          go.prepend(signal);
+        }
+      }
       go.addEventListener('click', onContinue);
       nextBox().appendChild(go); syncNext();
       var hold = skipHoldUntil - Date.now();

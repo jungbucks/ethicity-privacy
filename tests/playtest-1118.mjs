@@ -43,7 +43,7 @@ ok(R.s.stats.repair === 11 && R.s.stats.help === 2, '확인 경로 수치(결과
 
 /* ── 1 시작 화면·주의 화면(정적) ── */
 if (on('1')) {
-  const html = read('../index.html');
+  const html = read('../index.html').replace(/\r\n/g, '\n');
   ok(!/facts-box/.test(html) && !/<summary>게임 안내<\/summary>/.test(html), '1 제목 화면에 details.facts-box(게임 안내) 없음');
   const nameAt = html.indexOf('id="name-field"'), noteAt = html.indexOf('id="name-note"'), actAt = html.indexOf('class="start-actions"');
   ok(nameAt > 0 && noteAt > nameAt && noteAt < actAt, '1 개인정보 한 줄 = 이름 칸 바로 아래(시작 버튼 앞)');
