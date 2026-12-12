@@ -248,6 +248,7 @@
       r.checked = r.value === (fixed || settings.look);
     });
     $('look-pick').classList.toggle('fixed', !!fixed);
+    $('look-pick').querySelector('.hero-legend').textContent = fixed ? '이번 주인공의 학생증' : '누구의 학생증을 고를까?';
     $('look-msg').hidden = true;
   }
   /* 시작 화면의 '게임 속 한 장면' 미리보기 + 대표 그림(2026-11-11): 무슨 게임인지 첫 화면에서 보이게 —
@@ -1621,6 +1622,7 @@
   function showWarning(done) {
     var w = $('warning'), ok = $('btn-warning-ok');
     w.hidden = false;
+    w.scrollTop = 0;
     ok.onclick = function () { w.hidden = true; ok.onclick = null; done(); };
     ok.focus({ preventScroll: true });
   }

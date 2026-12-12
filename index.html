@@ -45,41 +45,41 @@
         <img id="start-art-img" alt="축제 부스를 꾸미는 방과 후 교실. 민준이가 볼에 반짝이를 붙인 채 책상에 엎드려 자고, 하늘이 휴대폰을 들고 조용히 하라는 손짓을 하며 이쪽을 본다. 뒤에서 지호와 새봄이 돌아본다." width="1672" height="941" decoding="async">
         <p id="start-say" class="start-say" aria-hidden="true"></p>
       </div>
-      <p class="start-hook">단톡방 28명, 스토리 조회 312회, 캡처 1장.<br>같은 사진도 <strong>누구에게</strong> 보내느냐에 따라 전혀 다른 일이 된다.</p>
+      <p class="start-hook"><strong>단톡방 28명, 스토리 조회 312회, 캡처&nbsp;1장.</strong><br>잠든 친구의 사진, 어디까지 공유해도 될까?</p>
       <div class="start-main">
       <header class="title-head">
         <p class="eyebrow">윤리시티 · 프라이버시 보호 편</p>
         <h1 id="start-title" class="logo series-title"><span class="title-ink share-word"><span class="title-text">공유한</span><img src="assets/title-type/share.png" alt="" aria-hidden="true" onload="this.parentElement.classList.add('is-ready')" onerror="this.parentElement.classList.remove('is-ready')"></span><svg class="title-share-bubble" viewBox="0 0 18 18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8l-4 3v-3H3a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z"/><path d="M5 6h8M5 9h5"/></svg> <span class="title-ink moment-word"><span class="title-text">순간</span><img src="assets/title-type/moment.png" alt="" aria-hidden="true" onload="this.parentElement.classList.add('is-ready')" onerror="this.parentElement.classList.remove('is-ready')"></span></h1>
-        <p class="lead">친구의 사진·번호·캡처를 <strong>어디까지 공유할지</strong>, 내가 고르는 이야기.</p>
+        <p class="lead">축제까지 나흘. 친구의 사진과 번호를 <strong>누구에게 보낼지</strong> 네가 정해.</p>
         <ul class="start-facts" aria-label="게임 한눈에">
           <li>사건 9개</li><li>엔딩 4개</li><li>약 30분</li>
         </ul>
       </header>
 
       <!-- 게임 속 한 장면 미리보기: 내용은 app.js renderPeek가 story.js(사건 2 「잠든 민준이」)에서 가져와 그린다. 누를 수 없는 그림 구실 -->
-      <figure class="start-peek">
-        <figcaption class="peek-tag">게임 속 한 장면</figcaption>
+      <details class="start-peek">
+        <summary class="peek-tag">게임 속 한 장면 미리 보기</summary>
         <div id="start-peek" class="peek-card" role="img" aria-label="게임 속 한 장면. 하늘이 잠든 민준이를 찍자고 하고, 찍을지 말지 세 가지 선택지가 놓여 있다."></div>
-      </figure>
+      </details>
 
       <!-- 메인 비주얼 = 주인공 고르기: 두 주인공을 같은 크기로 나란히 -->
       <fieldset id="look-pick" class="hero-pick">
-        <legend class="hero-legend">축제까지 나흘. 누구로 걸어갈까?</legend>
+        <legend class="hero-legend">누구의 학생증을 고를까?</legend>
         <label class="hero-card" data-look="m">
           <input type="radio" name="look" value="m">
           <span class="hero-face" role="img" aria-label="눈을 감고 활짝 웃는, 청록 조끼를 입은 남학생 온유" style="background-image:url('assets/shared-webp/ethicity-elementary-common-v1/characters/onyu-portraits.webp')"></span>
-          <span class="hero-name">온유</span>
+          <span class="hero-name">온유</span><span class="id-class" aria-hidden="true">2학년 3반</span>
         </label>
         <label class="hero-card" data-look="f">
           <input type="radio" name="look" value="f">
           <span class="hero-face" role="img" aria-label="양 갈래 머리에 보라색 후드를 입은 여학생 다온" style="background-image:url('assets/shared-webp/ethicity-elementary-common-v1/characters/daon-portraits.webp')"></span>
-          <span class="hero-name">다온</span>
+          <span class="hero-name">다온</span><span class="id-class" aria-hidden="true">2학년 3반</span>
         </label>
         <p id="look-msg" class="small look-msg" role="alert" hidden>먼저 주인공을 골라 주세요.</p>
       </fieldset>
 
       <label id="name-field" class="name-field" hidden>
-        <span class="name-label">내 이름(별명)</span>
+        <span class="name-label">내 별명 (선택)</span>
         <input id="name-input" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="플레이어" aria-describedby="name-note">
       </label>
       <p id="name-note" class="small mute name-note" hidden>실제 정보를 적는 곳은 이 이름(선택)과 끝난 뒤 성찰 카드뿐이에요. 이 기기에만 저장돼요.</p>
