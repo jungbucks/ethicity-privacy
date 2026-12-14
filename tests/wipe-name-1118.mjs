@@ -49,20 +49,21 @@ const bootS = (d) => {
   return S;
 };
 // 이 게임을 여는 것 흉내: loadAll의 설정 읽기(못 읽으면 기본값) → 지우기 콜백 · checkRemoveFailure · onRetry 연결은 app.js 그대로
-function openGame(d) {
+function openGame(d, current=true) {
   const S = bootS(d), K = S.KEYS;
   const settings = { speed: 'normal', reduceMotion: false, look: null, sound: true, nickname: '', joystick: true, helpPlaces: [], helpFold: false };
   const st = S.readJSON(K.settings).value;
   if (st && typeof st === 'object') Object.assign(settings, { speed: st.speed || 'normal', sound: st.sound !== false, look: st.look || null, nickname: typeof st.nickname === 'string' ? st.nickname : '' });
   const notices = [], nameInput = { value: settings.nickname };
   const ctx = {
-    S, settings, notices, progress: null,
+    S, settings, notices, progress: null, window:{GameCertificate:{current:()=>current,block(){},begin(){}}},
     $: (id) => (id === 'name-input' ? nameInput : {}),
     refreshName: () => {}, renderStart: () => {},
     cardWipe: () => { S.remove(K.card); ctx.checkRemoveFailure(); },
     showNotice: (m) => notices.push(m)
   };
   vm.createContext(ctx);
+  vm.runInContext('function currentRun(){'+block(APP,APP.indexOf('function currentRun()'))+'}',ctx);
   vm.runInContext(CRF + '\nthis.checkRemoveFailure = checkRemoveFailure;', ctx);
   S.onRetry = function () { ctx.checkRemoveFailure(); }; // app.js 164행과 같은 연결
   const wipe = () => vm.runInContext('(function () {' + WIPE_BODY + '})()', ctx);
@@ -170,6 +171,12 @@ for (const [mode, fail] of Object.entries(BLOCK)) {
   const d = disk(init); d.fail = { ...BLOCK.all };
   const g = openGame(d); g.wipe(); d.fail = {}; g.S.fire('focus');
   ok(!('ethicity.privacy.settings.v1' in d.data) && pend(g.S) === false && othersKept(d), '7 저장된 설정이 없으면 회복 뒤에도 만들지 않고 표시만 풀림', JSON.stringify(d.data));
+}
+
+{
+  const d=disk(seed()), g=openGame(d,false), old=JSON.stringify(d.data);
+  g.wipe();
+  ok(JSON.stringify(d.data)===old && g.notices.some(x=>x.includes('다른 탭')), '다른 탭에서 시작한 게임의 기록은 지우지 않음');
 }
 
 console.log(`\nwipe-name-1118: 통과 ${pass} · 실패 ${fails.length}`);

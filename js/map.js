@@ -54,6 +54,7 @@
   var o = null;                 // init 옵션
   var canvas, ctx, wrap;
   var active = false, raf = null, tmr = null, lastT = 0;
+  var lastPaint = -Infinity, freeCache = null;
   var camS = null, camT = 0, camTarget = { x: 0, y: 0 }, frameDt = 0; // 걷기 카메라(camS): 데드존 — 가운데 상자를 벗어날 때만 바로 따라감. camTarget = 그 목표(프로브용)
   var stageTint = null; // 장면 무대의 시간대(STAGES tint, 없으면 시각 줄로 정함)
   var mode = null, stageInfo = null, focus = null, gen = 0; // gen: show()마다 +1(지난 인사말이 새 걷기를 넘기지 않게) // focus: 장면 중 주인공을 둘 화면 위치(비율). 폰·선택 상자에 가리지 않게 // mode: 'walk'(걷기·입력) | 'stage'(장면 무대: 그리기만)
@@ -209,15 +210,24 @@
   }
   function clearBubbles() { bubbles = []; }
   function hide() { active = false; mode = null; held = []; path = null; joyRelease(); if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = null; }
-  // 화면 갱신은 rAF, 탭이 가려지거나 rAF가 멈춘 환경에선 타이머가 대신 진행시킨다
-  function schedule() {
+  // 보이는 탭에서만 타이머로 느린 rAF를 보완한다. 복귀 시 숨겨진 시간을 이동에 더하지 않는다.
+  function visibilityChanged() {
     if (!active) return;
+    if (raf != null) cancelAnimationFrame(raf);
+    clearTimeout(tmr);
+    raf = tmr = null;
+    lastPaint = -Infinity;
+    lastT = performance.now();
+    if (!document.hidden) schedule();
+  }
+  function schedule() {
+    if (!active || document.hidden) return;
     if (raf) cancelAnimationFrame(raf);
     clearTimeout(tmr);
     raf = requestAnimationFrame(loop);
     tmr = setTimeout(function () { loop(performance.now()); }, 50);
   }
-  function place(p) { me.x = p.x; me.y = p.y; me.dir = p.dir || 'down'; me.fx = p.x; me.fy = p.y; me.moving = false; me.pose = p.pose || null; }
+  function place(p) { lastPaint = -Infinity; me.x = p.x; me.y = p.y; me.dir = p.dir || 'down'; me.fx = p.x; me.fy = p.y; me.moving = false; me.pose = p.pose || null; }
   function nudgeFree() {
     var rs = WD.rescue(me.x, me.y, blocked); // 출입구 칸·막힌 현관 안쪽에 선 옛 저장(2026-11-11)
     if (rs) { place({ x: rs.x, y: rs.y, dir: me.dir }); return; }
@@ -254,6 +264,7 @@
   // 한 칸 걷기 — 키보드·탭 경로·조이스틱·말 걸기 버튼(문 앞)이 모두 이 함수를 지난다(같은 충돌·출입구 판정)
   var curHint = '';
   function tryStep(dir, fromJoy) {
+    lastPaint = -Infinity;
     me.dir = dir;
     var d = WD.DIRS[dir], nx = me.x + d[0], ny = me.y + d[1];
     if (!WD.walkable(nx, ny, blocked)) return false;
@@ -745,6 +756,7 @@
   }
   // 받침 기본 자리(영역 왼쪽 아래)와 영역 크기: 말 걸기 버튼 바로 위, 위 HUD 아래까지
   function joyLayout() {
+    lastPaint = -Infinity;
     var z = $('joy');
     if (!z) return;
     z.hidden = !(joyShown() && mode === 'walk');
@@ -826,10 +838,13 @@
     var cssW = wrap.clientWidth;
     var cssH = Math.max(240, wrap.clientHeight);
     dpr = window.devicePixelRatio || 1;
+    lastPaint = -Infinity;
+    freeCache = null;
     canvas.style.width = cssW + 'px';
     canvas.style.height = cssH + 'px';
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
+    var width = Math.round(cssW * dpr), height = Math.round(cssH * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     if (cssW !== viewW || cssH !== viewH) camS = null; // 회전·크기 변화 뒤 걷기 카메라를 내 캐릭터 기준으로 다시(가장자리·버튼 밑에 남지 않게)
     viewW = cssW; viewH = cssH;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -839,7 +854,8 @@
     if (raf) cancelAnimationFrame(raf);
     clearTimeout(tmr);
     raf = null;
-    if (!active) return;
+    if (!active || document.hidden) return;
+    var wasMoving = me.moving;
     // 경과 시간을 걸음 단위로 소비(타이머가 느리게 와도 이동 속도는 일정)
     var dt = Math.max(0, Math.min(1000, t - lastT)); lastT = t;
     frameDt = Math.min(100, dt);
@@ -858,7 +874,14 @@
     }
     if (!me.moving && joy.on && mode === 'walk' && !busy && !path) stepJoy(); // 막혀 있다가 방향을 바꾸면 바로 다시 걷는다
     if (me.moving) { me.fx = me.from.x + (me.to.x - me.from.x) * me.t; me.fy = me.from.y + (me.to.y - me.from.y) * me.t; }
-    draw(t);
+    // 입력과 이동 시계는 그대로 두고, 정지한 지도의 픽셀만 덜 자주 갱신한다.
+    // 대화창 이동, 장면 전환, 키를 뗀 마지막 프레임도 즉시 반영한다.
+    var idle = mode === 'walk' && !wasMoving && !me.moving && !joy.on && !held.length &&
+      !path && !busy && !nudge && t >= fadeUntil && !bubbles.length && !window.PrivacyTalk.isOpen();
+    if (!idle || t - lastPaint >= (o.reduceMotion() ? 250 : 50)) {
+      draw(t);
+      lastPaint = t;
+    }
     schedule();
   }
   // 걷기 동작: 반 칸마다 한 프레임(한 칸에 2프레임), 칸이 바뀌어도 이어진다
@@ -935,6 +958,11 @@
       add({ x0: b.left - cr.left, y0: b.top - cr.top, x1: b.right - cr.left, y1: b.bottom - cr.top });
     });
     (extra || []).forEach(add);
+    // 실제 위치가 같은 동안만 후보 사각형 탐색을 생략한다. 회전·키보드·CSS 전환도 좌표로 감지한다.
+    if (freeCache && xs.length === freeCache.xs.length &&
+        xs.every(function (x,i) { return x === freeCache.xs[i] && ys[i] === freeCache.ys[i]; })) {
+      return freeCache.rect;
+    }
     var best = { x0: 0, y0: 0, x1: viewW, y1: viewH }, bestA = boxes.length ? -1 : Infinity;
     for (var a = 0; a < xs.length && boxes.length; a++) for (var b2 = 0; b2 < xs.length; b2++) {
       if (xs[b2] - xs[a] < 80) continue;
@@ -946,7 +974,8 @@
         best = cand; bestA = area;
       }
     }
-    return bestA < 0 ? { x0: 0, y0: 0, x1: viewW, y1: viewH } : best; // 남는 곳이 아주 좁으면 화면 전체 기준
+    freeCache = { xs: xs, ys: ys, rect: bestA < 0 ? { x0: 0, y0: 0, x1: viewW, y1: viewH } : best };
+    return freeCache.rect; // 남는 곳이 아주 좁으면 화면 전체 기준
   }
   // 카메라 한 축: want = 원하는 카메라 위치, 장면 a0~a0+len, 보이는 영역 v0~v1(캔버스 좌표), full = 캔버스 길이.
   // 보이는 영역이 장면 안에 들어오게 하고, 되도록 캔버스 전체도 장면 안에(가려진 곳 틈으로도 빈 곳이 안 보이게).
@@ -1643,6 +1672,7 @@
     window.PRIVACY_DEBUG_GRID = DEBUG.grid; // 옛 이름(다른 검사용). 2026-11-02: 옛 정규식 끝 단어 경계 기호가 글자 BS(0x08)로 깨져 ?debug=grid가 안 먹던 것 고침
     canvas = $('m-canvas'); wrap = $('m-wrap');
     ctx = canvas.getContext('2d');
+    document.addEventListener('visibilitychange', visibilityChanged);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', function () { held = []; queued = null; });

@@ -117,8 +117,13 @@
     var j = Array.isArray(progress.explored.c2_e5_j) ? progress.explored.c2_e5_j : (progress.explored.c2_e5_j = []);
     moved.forEach(function (id) { if (j.indexOf(id) < 0) j.push(id); });
   }
+  function currentRun() {
+    if (!window.GameCertificate || window.GameCertificate.current()) return true;
+    showNotice('다른 탭에서 새 게임을 시작했어요. 이 탭은 저장되지 않아요. 새로고침한 뒤 이어서 진행해 주세요.');
+    return false;
+  }
   function saveProgress() {
-    if (window.GameCertificate && !window.GameCertificate.current()) return;
+    if (!currentRun()) return;
     S.writeJSON(S.KEYS.progress, progress);
     checkWriteFailure();
   }
@@ -1324,7 +1329,7 @@
     var end = endingOf(run.ending);
     if (justArrived) {
       sfx('win');
-      S.saveResult(end.code, cardText(end, run));
+      if (currentRun()) S.saveResult(end.code, cardText(end, run));
       if (progress.endingsSeen.indexOf(end.code) < 0) progress.endingsSeen.push(end.code);
       saveProgress();
     }
@@ -1444,7 +1449,7 @@
   var baseTitle = document.title, printTitled = false;
   var CARD_NUM = ['①', '②', '③', '④', '⑤'];
   function cardRaw() { return S.readJSON(S.KEYS.card).value; }
-  function cardSave() { if (card) { S.writeJSON(S.KEYS.card, card); checkWriteFailure(); } }
+  function cardSave() { if (card && currentRun()) { S.writeJSON(S.KEYS.card, card); checkWriteFailure(); } }
   function cardWipe() { S.remove(S.KEYS.card); card = null; checkRemoveFailure(); }
   // 새 진행을 시작하기 전: 카드에 쓴 글이 있으면 먼저 묻고, 없으면 바로 next(이름·학번만 있으면 묻지 않는다 — startNew가 함께 지운다)
   function guardCard(next) {
@@ -1645,6 +1650,7 @@
     ok.focus({ preventScroll: true });
   }
   function startNew() {
+    if (!currentRun()) return;
     stopReveal();
     cardWipe(); // 성찰 카드에 쓴 글·이름·학번(쓴 글이 있으면 guardCard가 먼저 물었다)
     progress.pos = null;
@@ -1732,6 +1738,7 @@
     });
     $('btn-menu-wipe').addEventListener('click', function () {
       askFromMenu($('btn-menu-wipe'), '이 게임 기록을 모두 지울까요?', '‘공유한 순간’의 진행, 지난 선택 기록, 완료 결과, 성찰 카드에 쓴 글과 이름·학번, 시작 화면에서 적은 이름이 지워져요. 공통 캐릭터와 다른 게임 기록은 지우지 않아요.', '지우기', function () {
+        if (!currentRun()) return;
         cardWipe();
         S.remove(S.KEYS.progress);
         S.remove(S.KEYS.result);
